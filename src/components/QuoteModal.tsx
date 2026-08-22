@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { COMPANY_INFO, SERVICES } from '../data/agencyData';
+import { submitInquiry } from '../services/emailService';
 import { 
   X, 
   Send, 
@@ -9,7 +10,9 @@ import {
   Phone, 
   Mail, 
   User, 
-  DollarSign 
+  Loader2,
+  AlertCircle,
+  MessageCircle
 } from 'lucide-react';
 
 interface QuoteModalProps {
@@ -29,35 +32,72 @@ export const QuoteModal: React.FC<QuoteModalProps> = ({
   const [service, setService] = useState(preselectedService || 'Meta Facebook & Instagram Ads');
   const [budget, setBudget] = useState('₹7,999 - ₹14,999/month');
   const [message, setMessage] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+
+  // Submission States
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [statusMessage, setStatusMessage] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
 
-    setSubmitted(true);
-    confetti({
-      particleCount: 100,
-      spread: 70,
-      origin: { y: 0.6 }
-    });
+    setIsSubmitting(true);
+    setSubmitStatus('idle');
+    setStatusMessage('');
 
-    // Generate WhatsApp direct text
+    try {
+      const result = await submitInquiry({
+        name,
+        phone,
+        email,
+        whatsapp: phone,
+        service,
+        budget,
+        message,
+        formType: 'modal_quote',
+        source: 'Quote Modal Popup'
+      });
+
+      if (result.success) {
+        setSubmitStatus('success');
+        setStatusMessage(result.message || 'Thank you! Your quote request has been submitted successfully. Our team will contact you shortly.');
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+        // Clear fields on genuine success
+        setName('');
+        setPhone('');
+        setEmail('');
+        setMessage('');
+      } else {
+        setSubmitStatus('error');
+        setStatusMessage(result.message || 'We couldn\'t submit your inquiry right now. Please try again or contact us on WhatsApp.');
+      }
+    } catch (err: any) {
+      setSubmitStatus('error');
+      setStatusMessage('We couldn\'t submit your inquiry right now. Please try again or contact us on WhatsApp.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleWhatsAppFallback = () => {
     const text = `Hello *New Success Key Digital Agency*,
 
-I have submitted a Quote Request from your website:
-
-👤 *Name:* ${name}
-📱 *Phone:* ${phone}
-✉️ *Email:* ${email}
+I am requesting a Proposal / Quote from your website:
+👤 *Name:* ${name || 'Inquiring Client'}
+📱 *Phone:* ${phone || 'Not provided'}
+✉️ *Email:* ${email || 'Not provided'}
 🎯 *Service Requested:* ${service}
 💰 *Target Budget:* ${budget}
 💬 *Message:* ${message || 'Please send a customized proposal.'}`;
 
-    setTimeout(() => {
-      window.open(`https://wa.me/${COMPANY_INFO.whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
-    }, 1500);
+    window.open(`https://wa.me/${COMPANY_INFO.whatsappNumber}?text=${encodeURIComponent(text)}`, '_blank');
   };
 
   return (
@@ -85,19 +125,31 @@ I have submitted a Quote Request from your website:
         </div>
 
         {/* Content */}
-        {submitted ? (
+        {submitStatus === 'success' ? (
           <div className="p-8 text-center space-y-4">
             <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto border border-emerald-200">
               <CheckCircle2 className="w-8 h-8" />
             </div>
-            <h3 className="text-2xl font-extrabold text-slate-900">Quote Request Received!</h3>
+            <h3 className="text-2xl font-extrabold text-slate-900">Quote Request Submitted!</h3>
             <p className="text-slate-600 text-sm max-w-md mx-auto">
-              Thank you <span className="text-violet-700 font-bold">{name}</span>. We are redirecting you to WhatsApp so you can connect directly with Founder <span className="text-amber-600 font-bold">Aftab Hussain</span>.
+              {statusMessage}
             </p>
-            <div className="pt-4">
+            <p className="text-[11px] text-slate-500">
+              Notification sent to <strong className="text-slate-700">{COMPANY_INFO.email}</strong>.
+            </p>
+            <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
+              <a
+                href={`https://wa.me/${COMPANY_INFO.whatsappNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Chat on WhatsApp Now</span>
+              </a>
               <button
                 onClick={onClose}
-                className="px-6 py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold"
+                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold"
               >
                 Close Window
               </button>
@@ -106,6 +158,24 @@ I have submitted a Quote Request from your website:
         ) : (
           <form onSubmit={handleSubmit} className="p-6 space-y-4 text-xs">
             
+            {submitStatus === 'error' && (
+              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 space-y-2 text-xs animate-in fade-in">
+                <div className="flex items-center gap-2 font-bold text-rose-900">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                  <span>Submission Notice</span>
+                </div>
+                <p>{statusMessage}</p>
+                <button
+                  type="button"
+                  onClick={handleWhatsAppFallback}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs inline-flex items-center gap-1.5"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>Send on WhatsApp Instead</span>
+                </button>
+              </div>
+            )}
+
             {/* Name & Phone */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
@@ -118,7 +188,8 @@ I have submitted a Quote Request from your website:
                     placeholder="e.g. Aftab Hussain"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs"
+                    disabled={isSubmitting}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -133,7 +204,8 @@ I have submitted a Quote Request from your website:
                     placeholder="+91 9457113209"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs"
+                    disabled={isSubmitting}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -148,10 +220,11 @@ I have submitted a Quote Request from your website:
                   <input
                     type="email"
                     required
-                    placeholder="nuskaenaaz@gmail.com"
+                    placeholder="name@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs"
+                    disabled={isSubmitting}
+                    className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs disabled:opacity-50"
                   />
                 </div>
               </div>
@@ -161,7 +234,8 @@ I have submitted a Quote Request from your website:
                 <select
                   value={service}
                   onChange={(e) => setService(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-violet-500 focus:bg-white text-xs"
+                  disabled={isSubmitting}
+                  className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-violet-500 focus:bg-white text-xs disabled:opacity-50"
                 >
                   {SERVICES.map((s) => (
                     <option key={s.id} value={s.title}>{s.title}</option>
@@ -178,7 +252,8 @@ I have submitted a Quote Request from your website:
               <select
                 value={budget}
                 onChange={(e) => setBudget(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-violet-500 focus:bg-white text-xs"
+                disabled={isSubmitting}
+                className="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 focus:outline-none focus:border-violet-500 focus:bg-white text-xs disabled:opacity-50"
               >
                 <option value="Starter Plan (₹2,999/month)">Starter Plan (₹2,999/month)</option>
                 <option value="Business Plan (₹7,999/month)">Business Plan (₹7,999/month)</option>
@@ -200,20 +275,33 @@ I have submitted a Quote Request from your website:
                 placeholder="Mention your target audience, website requirements, or questions..."
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs"
+                disabled={isSubmitting}
+                className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-xs disabled:opacity-50"
               ></textarea>
             </div>
 
             {/* Action buttons */}
-            <div className="pt-2 flex items-center justify-between gap-3">
-              <span className="text-[10px] text-slate-500">⚡ Fast response via WhatsApp & Email</span>
-              <button
-                type="submit"
-                className="px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 text-white font-bold text-xs shadow-lg shadow-violet-600/20 transition-all flex items-center gap-2"
-              >
-                <span>Submit & Connect</span>
-                <Send className="w-3.5 h-3.5" />
-              </button>
+            <div className="pt-2 space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[10px] text-slate-500">⚡ Delivers to {COMPANY_INFO.email}</span>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="px-6 py-3 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-700 hover:to-indigo-700 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-violet-600/20 transition-all flex items-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>Submitting...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Submit Quote Request</span>
+                      <Send className="w-3.5 h-3.5" />
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
           </form>

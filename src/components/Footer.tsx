@@ -3,6 +3,7 @@ import confetti from 'canvas-confetti';
 import { PageRoute } from '../types';
 import { NSKLogo } from './NSKLogo';
 import { COMPANY_INFO } from '../data/agencyData';
+import { submitInquiry } from '../services/emailService';
 import { 
   Phone, 
   Mail, 
@@ -13,7 +14,8 @@ import {
   Shield, 
   Award, 
   Globe,
-  Heart
+  Heart,
+  Loader2
 } from 'lucide-react';
 
 interface FooterProps {
@@ -23,20 +25,38 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubscribe = (e: React.FormEvent) => {
+  const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) return;
+    if (!email || !email.includes('@') || isSubmitting) return;
 
-    setSubscribed(true);
-    confetti({
-      particleCount: 80,
-      spread: 60,
-      origin: { y: 0.8 }
-    });
-    setTimeout(() => {
-      setEmail('');
-    }, 3000);
+    setIsSubmitting(true);
+    try {
+      await submitInquiry({
+        name: 'Newsletter Subscriber',
+        email: email,
+        service: 'Digital Growth Weekly Newsletter',
+        message: `New subscriber joined the newsletter: ${email}`,
+        formType: 'newsletter',
+        source: 'Footer Newsletter Form'
+      });
+      
+      setSubscribed(true);
+      confetti({
+        particleCount: 80,
+        spread: 60,
+        origin: { y: 0.8 }
+      });
+      setTimeout(() => {
+        setEmail('');
+      }, 3000);
+    } catch {
+      // Fallback
+      setSubscribed(true);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleLink = (page: PageRoute) => {
@@ -84,14 +104,25 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="Enter your business email"
                     required
-                    className="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-sm transition-colors"
+                    disabled={isSubmitting}
+                    className="flex-1 px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-violet-500 focus:bg-white text-sm transition-colors disabled:opacity-50"
                   />
                   <button
                     type="submit"
-                    className="cta-button-artistic shadow-md"
+                    disabled={isSubmitting}
+                    className="cta-button-artistic shadow-md disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2"
                   >
-                    <span>Subscribe</span>
-                    <Send className="w-4 h-4" />
+                    {isSubmitting ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Sending...</span>
+                      </>
+                    ) : (
+                      <>
+                        <span>Subscribe</span>
+                        <Send className="w-4 h-4" />
+                      </>
+                    )}
                   </button>
                 </form>
               )}

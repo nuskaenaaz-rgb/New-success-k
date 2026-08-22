@@ -20,7 +20,7 @@ export const COMPANY_INFO = {
   founderTitle: "Founder & Lead Digital Growth Strategist",
   phone: "+91 9457113209",
   whatsappNumber: "919457113209",
-  email: "nuskaenaaz@gmail.com",
+  email: "nskda.help@gmail.com",
   address: "Village Bhartal Sirsi, District Sambhal, Uttar Pradesh, India",
   googleMapsEmbed: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d55883.33230140228!2d78.5085!3d28.5833!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390b33ef2829241b%3A0x6b7713d33383e9b0!2sSirsi%2C%20Sambhal%2C%20Uttar%20Pradesh!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin",
   founderImage: founderImg,
@@ -796,7 +796,7 @@ export const FAQS: FAQItem[] = [
     id: "faq-5",
     category: "support",
     question: "How do I contact Aftab Hussain or the support team?",
-    answer: "You can reach us directly via Phone / WhatsApp at +91 9457113209 or Email us at nuskaenaaz@gmail.com. We provide fast response times and 24/7 dedicated client assistance."
+    answer: "You can reach us directly via Phone / WhatsApp at +91 9457113209 or Email us at nskda.help@gmail.com. We provide fast response times and 24/7 dedicated client assistance."
   },
   {
     id: "faq-6",
