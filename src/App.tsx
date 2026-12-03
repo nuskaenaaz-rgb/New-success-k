@@ -73,14 +73,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-amber-300 selection:text-slate-950 flex flex-col justify-between">
+    <div className="min-h-screen bg-white text-[#0B1324] font-sans selection:bg-[#0B1324] selection:text-white flex flex-col justify-between">
       
       {/* Dynamic SEO Meta Head & Json-LD Schema */}
       <SEOHead currentPage={currentPage} />
 
       {/* Top Page Transition Loading Bar */}
       {isLoading && (
-        <div className="fixed top-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-600 via-indigo-600 to-amber-500 z-50 animate-pulse"></div>
+        <div className="fixed top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-[#0B1324] via-slate-400 to-[#0B1324] z-50"></div>
       )}
 
       {/* Navigation Bar */}
